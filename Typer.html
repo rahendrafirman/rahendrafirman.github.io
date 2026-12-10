@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rider Typing Battle RPG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background-color: #070b14;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Getar Layar saat serangan kuat / Rider Kick */
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-10px, 7px) rotate(-0.8deg); }
+            30% { transform: translate(10px, -7px) rotate(0.8deg); }
+            45% { transform: translate(-8px, -5px) rotate(-0.4deg); }
+            60% { transform: translate(8px, 5px) rotate(0.4deg); }
+            80% { transform: translate(-4px, 3px) rotate(-0.2deg); }
+        }
+        .shake-active {
+            animation: screenShake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Denyut Tombol Lingkaran Ultimate Skill saat Mana 100% */
+        @keyframes riderUltPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85), inset 0 0 18px rgba(56, 189, 248, 0.7);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 30px 10px rgba(250, 204, 21, 0.85), inset 0 0 28px rgba(255, 255, 255, 0.9);
+                transform: scale(1.06);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85), inset 0 0 18px rgba(56, 189, 248, 0.7);
+                transform: scale(1);
+            }
+        }
+        .ult-ready {
+            animation: riderUltPulse 1.25s infinite ease-in-out;
+            background: radial-gradient(circle at 30% 30%, #10b981, #0284c7, #1e3a8a) !important;
+            border-color: #fde047 !important;
+            cursor: pointer !important;
+        }
+
+        /* Kilatan Merah saat Salah Ketik */
+        @keyframes errorFlash {
+            0%, 100% { background-color: rgba(15, 23, 42, 0.92); border-color: #475569; }
+            50% { background-color: rgba(220, 38, 38, 0.5); border-color: #ef4444; transform: translateX(-5px); }
+        }
+        .word-error {
+            animation: errorFlash 0.25s ease-in-out;
+        }
+
+        /* Animasi Kapsul Item Drop */
+        @keyframes itemPop {
+            0% { transform: scale(0.7); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+        .item-pop {
+            animation: itemPop 0.35s ease-out;
+        }
+
+        /* Animasi Dramatis Boss Level 10 */
+        @keyframes bossBannerSlide {
+            0% { transform: scale(1.4) translateY(-25px); opacity: 0; }
+            15% { transform: scale(1) translateY(0); opacity: 1; }
+            85% { transform: scale(1) translateY(0); opacity: 1; }
+            100% { transform: scale(0.95) translateY(15px); opacity: 0; }
+        }
+        .boss-dramatic-banner {
+            animation: bossBannerSlide 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes lightningFlash {
+            0%, 100% { opacity: 0; }
+            10%, 30% { opacity: 0.85; }
+            20%, 50% { opacity: 0.15; }
+        }
+        .lightning-flash-active {
+            animation: lightningFlash 0.75s ease-out forwards;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between p-2 sm:p-3.5 box-border bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+
+    <!-- Container Utama -->
+    <div id="gameWrapper" class="w-full max-w-6xl mx-auto h-full flex flex-col gap-2 sm:gap-3 relative">
+
+        <!-- HEADER STATUS ATAS -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/95 border border-slate-700/90 rounded-xl px-3.5 py-2 shadow-lg z-10">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="openLevelMapBtn" title="Pilih Level" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg font-extrabold text-xs sm:text-sm tracking-wide transition active:scale-95 cursor-pointer flex items-center gap-1">
+                    🗺️ Peta Level
+                </button>
+                <div class="flex items-center gap-1.5">
+                    <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2.5 py-0.5 rounded-lg font-extrabold text-xs sm:text-sm tracking-wide" id="levelBadge">
+                        Lv.1 / 25
+                    </span>
+                    <span id="enemyQueueBadge" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-lg font-bold text-[11px] sm:text-xs">
+                        Musuh 1/5
+                    </span>
+                    <span id="levelDescTag" class="hidden md:inline-block text-xs sm:text-sm font-bold text-slate-200 truncate max-w-[260px]">
+                        Kroco Pemula (3-5 Huruf)
+                    </span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 sm:gap-5">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] sm:text-xs uppercase text-slate-400 font-bold">Skor</span>
+                    <span id="scoreDisplay" class="text-amber-400 font-extrabold text-sm sm:text-lg font-mono-code">0</span>
+                </div>
+                <div class="hidden sm:flex items-center gap-1.5">
+                    <span class="text-xs uppercase text-slate-400 font-bold">Kombo</span>
+                    <span id="comboDisplay" class="text-sky-400 font-extrabold text-base font-mono-code">0x</span>
+                </div>
+                <button id="muteBtn" title="Suara On/Off" class="p-1.5 sm:p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition active:scale-95 cursor-pointer">
+                    <svg id="iconSoundOn" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <svg id="iconSoundOff" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 text-rose-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- BAGIAN ATAS: ARENA PERTARUNGAN CANVAS (Kamen Rider Ichigo vs Kroco) -->
+        <div id="arenaContainer" class="relative flex-1 min-h-[215px] sm:min-h-[265px] bg-slate-950 rounded-2xl border-2 border-slate-700/90 overflow-hidden shadow-2xl">
+            <canvas id="battleCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Bar Peringatan Waktu Serangan Kroco di Bawah Arena -->
+            <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-[88%] max-w-md flex flex-col items-center gap-1 pointer-events-none">
+                <div class="flex justify-between w-full text-[11px] sm:text-xs font-bold px-1">
+                    <span class="text-amber-300 drop-shadow tracking-wide">SERANGAN KROCO BERIKUTNYA</span>
+                    <span id="timerSeconds" class="text-white font-mono-code">25.0s</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-950/90 rounded-full border border-slate-600 overflow-hidden p-0.5">
+                    <div id="attackTimerBar" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500 rounded-full transition-all duration-75" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- OVERLAY DRAMATIS BOSS LEVEL 10 (KEMUNCULAN & KEKALAHAN BOSS) -->
+            <div id="lightningOverlay" class="pointer-events-none absolute inset-0 bg-purple-200 opacity-0 z-20"></div>
+            <div id="bossDramaticOverlay" class="hidden pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-[2px] px-4 text-center">
+                <div id="bossDramaticBox" class="max-w-lg w-full rounded-2xl border-2 border-purple-400 bg-gradient-to-b from-purple-950/95 via-slate-900/95 to-slate-950/95 px-5 py-4 shadow-[0_0_45px_rgba(168,85,247,0.75)]">
+                    <div id="bossDramaticTag" class="text-[11px] sm:text-xs font-extrabold tracking-[0.25em] text-amber-300 uppercase mb-1">
+                        ⚠️ PERINGATAN BAHAYA • BOSS MUNCUL ⚠️
+                    </div>
+                    <h3 id="bossDramaticTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-wide drop-shadow">
+                        BOSS KOMANDAN SHOCKER
+                    </h3>
+                    <p id="bossDramaticQuote" class="mt-2 text-sm sm:text-base font-bold text-purple-200 italic">
+                        "Bersiaplah Kamen Rider Ichigo, kekuatan kegelapan akan menghentikanmu!"
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tombol Keyboard Virtual untuk Mobile/Tablet -->
+            <button id="mobileKeyboardBtn" class="sm:hidden absolute top-2 right-2 bg-slate-800/90 border border-slate-600 text-xs px-2.5 py-1 rounded-lg text-slate-200 font-bold">
+                ⌨️ Ketik
+            </button>
+            <input id="hiddenMobileInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="opacity-0 absolute -z-10 pointer-events-none" />
+        </div>
+
+        <!-- BAGIAN BAWAH: PANEL KATA & SKILL -->
+        <div class="w-full h-[215px] sm:h-[235px] flex flex-col sm:flex-row rounded-2xl border-2 border-slate-700/90 overflow-hidden shadow-2xl bg-slate-900/90">
+            <!-- KOLOM KIRI (~75%): 1 Kotak Besar Tunggal (1 Blok = 1 Kata Besar Ramah Anak) -->
+            <div class="w-full sm:w-[75%] h-[68%] sm:h-full p-3 sm:p-5 flex flex-col justify-between border-b-2 sm:border-b-0 sm:border-r-2 border-slate-700 bg-slate-900/75">
+                <div class="flex items-center justify-between text-xs sm:text-sm text-slate-300 px-1 mb-1">
+                    <span class="font-bold text-emerald-400">🎯 Ketik 1 kata besar di bawah ini:</span>
+                    <span id="wordProgressText" class="text-slate-400 font-mono-code font-bold">0 / 3 Huruf</span>
+                </div>
+
+                <!-- 1 Kotak Besar Tunggal di Tengah Area Kata -->
+                <div id="singleWordBox" class="flex-1 w-full rounded-2xl border-4 border-emerald-500/80 bg-gradient-to-b from-slate-800/95 to-slate-950/95 shadow-inner flex flex-col items-center justify-center px-4 py-2 cursor-pointer transition-all duration-150 relative overflow-hidden">
+                    <div id="singleWordDisplay" class="font-mono-code font-extrabold uppercase tracking-[0.16em] sm:tracking-[0.22em] text-center select-none flex flex-wrap items-center justify-center gap-x-1 sm:gap-x-1.5">
+                        <!-- Huruf dirender dinamis oleh JavaScript -->
+                    </div>
+                    <div id="nextKeyHint" class="mt-2 sm:mt-3 text-xs sm:text-sm text-slate-400 font-semibold">
+                        Tekan huruf <span id="nextKeyChar" class="inline-block px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono-code font-extrabold">A</span> di keyboard
+                    </div>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN (~25%): Dibagi 2 Atas-Bawah sesuai sketsa -->
+            <div class="w-full sm:w-[25%] h-[32%] sm:h-full flex flex-row sm:flex-col bg-slate-950/80">
+                
+                <!-- KANAN ATAS: Tombol Lingkaran Besar "Ultimate Skill" (Rider Kick!) -->
+                <div class="w-1/2 sm:w-full h-full sm:h-[58%] border-r-2 sm:border-r-0 sm:border-b-2 border-slate-700 flex flex-col items-center justify-center p-2 relative">
+                    <button id="ultimateBtn" disabled
+                        class="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-full border-4 border-slate-600 bg-slate-800/95 flex flex-col items-center justify-center text-center transition-all duration-200 relative overflow-hidden group cursor-not-allowed shadow-inner">
+                        <!-- Pengisian Energi Mana Biru dari bawah -->
+                        <div id="manaCircleFill" class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-600 via-sky-500 to-emerald-400 opacity-85 transition-all duration-300" style="height: 0%;"></div>
+                        
+                        <span id="ultBtnTitle" class="relative z-10 text-xs sm:text-sm font-extrabold tracking-wide text-white drop-shadow leading-tight px-1">
+                            Ultimate<br>Skill
+                        </span>
+                        <span id="manaPercentText" class="relative z-10 text-[10px] sm:text-xs font-mono-code font-bold text-sky-100 mt-0.5">
+                            0%
+                        </span>
+                    </button>
+                    <span id="ultShortcutHint" class="hidden sm:block text-[10px] text-slate-400 mt-1 font-medium text-center">
+                        Tekan <kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-amber-300 font-bold">SPASI</kbd> saat 100%
+                    </span>
+                </div>
+
+                <!-- KANAN BAWAH: Kotak "Drop Item Recovery HP" -->
+                <div class="w-1/2 sm:w-full h-full sm:h-[42%] flex flex-col items-center justify-center p-2 relative">
+                    <button id="healItemBtn" disabled
+                        class="w-full h-full max-h-[88px] rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/40 hover:bg-slate-800/80 transition flex flex-col items-center justify-center p-1.5 text-center relative group cursor-not-allowed">
+                        <div class="flex items-center gap-1.5">
+                            <span id="potionIcon" class="text-xl sm:text-2xl opacity-35 transition-transform group-hover:scale-110">💊</span>
+                            <span id="potionCountBadge" class="bg-emerald-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-full hidden">x0</span>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300 leading-tight mt-0.5">
+                            Drop Item <span class="text-emerald-400">Recovery HP</span>
+                        </span>
+                        <span class="text-[9px] sm:text-[10px] text-slate-400 mt-0.5">
+                            Klik / Tekan <kbd class="bg-slate-800 px-1 rounded border border-slate-600 text-slate-200 font-bold">1</kbd> (+40 HP)
+                        </span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- OVERLAY: LAYAR AWAL (MULAI BERTARUNG) -->
+        <div id="startModal" class="absolute inset-0 z-30 bg-slate-950/92 backdrop-blur-md rounded-2xl flex flex-col items-center justify-center p-5 sm:p-8 text-center border-2 border-emerald-600/50">
+            <div class="mb-2 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs sm:text-sm font-extrabold tracking-widest uppercase">
+                🦗 HENSHIN! TYPING ACTION RPG
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-2">
+                RIDER <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-rose-500">ICHIGO</span> VS KROCO
+            </h1>
+            <p class="text-slate-300 max-w-xl text-xs sm:text-base mb-5 leading-relaxed">
+                Jadilah pahlawan bertopeng <strong class="text-emerald-400">Kamen Rider Ichigo</strong>! Ketik kata yang muncul untuk melancarkan <em>Rider Punch</em>, kumpulkan Mana biru, dan lepaskan jurus pamungkas <strong class="text-amber-400">RIDER KICK!</strong>
+            </p>
+
+            <!-- Panduan Progresi Level -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-2xl w-full mb-5 text-left">
+                <div class="bg-slate-900/90 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-emerald-400 font-bold text-xs sm:text-sm mb-1">🎯 25 Level Bertahap</div>
+                    <p class="text-[11px] sm:text-xs text-slate-400">Lv.1–5 lawan 5 Kroco (3–5 huruf, pelan), Lv.10 & Lv.25 ketemu <strong>Boss</strong>, serta latihan huruf rumit & tanda baca di Lv.16+!</p>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-sky-400 font-bold text-xs sm:text-sm mb-1">⚡ Ultimate Rider Kick</div>
+                    <p class="text-[11px] sm:text-xs text-slate-400">Tiap serangan mengisi Mana biru. Saat 100%, tekan <kbd class="bg-slate-800 px-1 rounded text-amber-300">SPASI</kbd> atau klik lingkaran Ultimate Skill!</p>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-rose-400 font-bold text-xs sm:text-sm mb-1">⚠️ Hati-hati Serangan Balik</div>
+                    <p class="text-[11px] sm:text-xs text-slate-400">Jangan salah ketik atau kehabisan waktu! Kalahkan musuh untuk mendapat <strong>Drop Item Recovery HP</strong> (tombol <kbd class="bg-slate-800 px-1 rounded text-white">1</kbd>).</p>
+                </div>
+            </div>
+
+            <!-- Input Nama Pemain -->
+            <div class="w-full max-w-sm mb-4">
+                <label for="playerNameInput" class="block text-xs sm:text-sm font-extrabold text-emerald-300 uppercase tracking-wider mb-1.5">
+                    Masukkan Nama Pahlawanmu:
+                </label>
+                <input id="playerNameInput" type="text" maxlength="16" placeholder="Ketik namamu di sini..."
+                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border-2 border-emerald-500/60 focus:border-emerald-400 focus:outline-none text-center text-white font-bold text-base sm:text-lg placeholder:text-slate-500 shadow-inner" />
+            </div>
+
+            <button id="startGameBtn" class="px-9 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 hover:from-emerald-400 hover:to-sky-400 text-slate-950 font-extrabold text-base sm:text-xl tracking-wider shadow-lg shadow-emerald-500/30 transition transform hover:scale-105 active:scale-95 cursor-pointer">
+                MULAI
+            </button>
+        </div>
+
+        <!-- OVERLAY: PETA PEMILIHAN LEVEL (25 LEVEL GRID 5x5) -->
+        <div id="levelMapModal" class="hidden absolute inset-0 z-30 bg-slate-950/95 backdrop-blur-md rounded-2xl flex flex-col items-center justify-between p-4 sm:p-6 border-2 border-amber-500/50 overflow-y-auto">
+            <div class="w-full flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
+                        PETA MISI <span class="text-amber-400">25 LEVEL</span>
+                    </h2>
+                    <p id="levelMapSubtitle" class="text-xs sm:text-sm text-slate-300">
+                        Halo <strong class="text-emerald-400">Rider Ichigo</strong>! Setiap level berisi <strong>5 musuh</strong>. Pilih level untuk bertarung!
+                    </p>
+                </div>
+                <button id="closeLevelMapBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 border-2 border-rose-300/70 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-lg shadow-rose-600/30 transition active:scale-95 cursor-pointer flex items-center gap-1.5">
+                    ← Kembali
+                </button>
+            </div>
+
+            <!-- Grid 5 Kolom x 5 Baris untuk 25 Level -->
+            <div id="levelGridContainer" class="w-full max-w-4xl grid grid-cols-5 gap-2 sm:gap-3 my-auto py-2">
+                <!-- Kotak Level 1 - 25 dirender oleh JS -->
+            </div>
+
+            <div class="w-full flex flex-wrap items-center justify-center gap-3 text-[11px] sm:text-xs text-slate-400">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Lv.1-15: Pelan (25d)</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> Lv.10, 16, 20: Boss Rafi</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></span> Lv.16-20: Tanda Baca</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Lv.21-25: Cepat + True Boss Lv.25</span>
+            </div>
+        </div>
+
+        <!-- OVERLAY: STORY CUTSCENE / VISUAL NOVEL DIALOG BOX -->
+        <div id="storyModal" class="hidden absolute inset-0 z-40 bg-slate-950/92 backdrop-blur-md rounded-2xl flex flex-col items-center justify-center p-4 sm:p-8 border-2 border-cyan-500/70 shadow-[0_0_50px_rgba(6,182,212,0.3)]">
+            <div id="storyCardBox" class="max-w-2xl w-full bg-gradient-to-b from-slate-900/95 via-slate-950/95 to-slate-900/95 border-2 border-cyan-400/70 rounded-2xl p-5 sm:p-7 shadow-2xl flex flex-col justify-between gap-4 relative overflow-hidden">
+                <!-- Header Chapter -->
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+                    <div>
+                        <span id="storyChapterBadge" class="inline-block px-2.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-extrabold text-[11px] sm:text-xs tracking-widest uppercase">
+                            BAGIAN 1 • PROLOG
+                        </span>
+                        <h3 id="storyTitleText" class="text-lg sm:text-2xl font-extrabold text-white mt-1 tracking-wide">
+                            Terjebak di Dunia Game
+                        </h3>
+                    </div>
+                    <span id="storyPageIndicator" class="text-xs sm:text-sm font-mono-code font-bold text-slate-400 bg-slate-800/90 px-2.5 py-1 rounded-lg border border-slate-700">
+                        1 / 1
+                    </span>
+                </div>
+
+                <!-- Isi Cerita -->
+                <div id="storyBodyText" class="text-slate-200 text-sm sm:text-base leading-relaxed min-h-[135px] sm:min-h-[155px] flex flex-col justify-center space-y-3 text-left">
+                    <!-- Konten narasi & dialog dirender oleh JS -->
+                </div>
+
+                <!-- Tombol Navigasi Cerita -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                    <button id="storySkipBtn" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+                        Lewati Cerita ⏭
+                    </button>
+                    <button id="storyNextBtn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wider shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1.5">
+                        Lanjut ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- OVERLAY: LAYAR GAME OVER / TAMAT -->
+        <div id="gameOverModal" class="hidden absolute inset-0 z-30 bg-slate-950/94 backdrop-blur-md rounded-2xl flex flex-col items-center justify-center p-6 text-center border-2 border-rose-700/80">
+            <div id="gameOverTag" class="text-rose-500 font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-1">PERTARUNGAN BERAKHIR</div>
+            <h2 id="gameOverTitle" class="text-3xl sm:text-5xl font-extrabold text-white mb-2">Rider Tumbang!</h2>
+            <p id="gameOverDesc" class="text-slate-400 text-xs sm:text-base mb-6 max-w-md">
+                Pasukan Kroco berhasil mengalahkanmu di <strong id="finalLevelText" class="text-amber-400">Level 1</strong>. Bangkit kembali dan kalahkan mereka!
+            </p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl w-full mb-7">
+                <div class="bg-slate-900 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-xs text-slate-400">Skor Akhir</div>
+                    <div id="statScore" class="text-lg sm:text-xl font-bold text-amber-400 font-mono-code">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-xs text-slate-400">Kroco Kalah</div>
+                    <div id="statKills" class="text-lg sm:text-xl font-bold text-emerald-400 font-mono-code">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-xs text-slate-400">Kecepatan (WPM)</div>
+                    <div id="statWpm" class="text-lg sm:text-xl font-bold text-sky-400 font-mono-code">0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 p-3 rounded-xl">
+                    <div class="text-xs text-slate-400">Akurasi</div>
+                    <div id="statAccuracy" class="text-lg sm:text-xl font-bold text-purple-400 font-mono-code">100%</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="gameOverMapBtn" class="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-extrabold text-sm sm:text-base tracking-wider transition cursor-pointer">
+                    🗺️ PETA LEVEL
+                </button>
+                <button id="restartGameBtn" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 text-white font-extrabold text-base sm:text-lg tracking-wider shadow-lg shadow-rose-500/30 transition transform hover:scale-105 active:scale-95 cursor-pointer">
+                    ULANGI LEVEL INI
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * KAMUS KATA PER TINGKAT LEVEL (1 BLOK = 1 KATA BESAR TANPA SPASI)
+         * ============================================================================
+         */
+        const WORD_POOLS = {
+            // Level 1-5: 3-5 huruf sederhana ramah anak
+            tier1_5: [
+                'API', 'AIR', 'BOM', 'LARI', 'BATU', 'BOLA', 'NAGA', 'KUDA', 'MATA', 'KAKI',
+                'KAYU', 'BESI', 'AWAN', 'BUMI', 'KOTA', 'DESA', 'GIGI', 'JARI', 'BAJU', 'TOPI',
+                'LAMPU', 'PINTU', 'KURSI', 'PEDANG', 'PANAH', 'ELANG', 'MACAN', 'GAJAH', 'SINGA',
+                'HIJAU', 'MERAH', 'BIRU', 'HITAM', 'PUTIH', 'CEPAT', 'KUAT', 'HEBAT', 'JUARA', 'RIDER'
+            ],
+            // Level 6-10: 4-6 huruf
+            tier6_10: [
+                'PEDANG', 'TAMENG', 'SATRIA', 'PAHLAWAN', 'TEMPUR', 'SERANG', 'TENDANG', 'LOMPAT',
+                'PERISAI', 'TENTARA', 'PASUKAN', 'KOMANDAN', 'PETIR', 'BADAI', 'GUNTUR', 'CAHAYA',
+                'ENERGI', 'TENAGA', 'SABUK', 'TOPENG', 'BELALANG', 'SHOCKER', 'ICHIGO', 'HENSHIN',
+                'MENANG', 'BANGKIT', 'BERANI', 'TANGGUH', 'PERKASA', 'JAGOAN', 'KILAT', 'APIKU'
+            ],
+            // Level 11-15: 4-6 huruf ejaan lebih rumit (X, Z, Q, KH, SY, NY, NG)
+            tier11_15: [
+                'SYARAT', 'ZAMRUD', 'KHUSUS', 'IKHLAS', 'ZODIAK', 'AKHLAK', 'KHAWATIR', 'SYUKUR',
+                'NYANYI', 'SENYAP', 'LENYAP', 'TANGKAS', 'CANGGIH', 'BENGIS', 'RINGKIH', 'SANGGUP',
+                'ZENITH', 'QUARTZ', 'OXYGEN', 'VORTEX', 'MATRIX', 'FALCON', 'SHADOW', 'KNIGHT',
+                'WAHYU', 'DAHSYAT', 'KHAYAL', 'SYAHDU', 'ZALIM', 'IKHTIAR', 'TAKHTA', 'MAHKOTA'
+            ],
+            // Level 16-20: 3-5 karakter belajar tanda baca (! ? , - % .)
+            tier16_20: [
+                'API!', 'BOM!', 'SIAP!', 'MAJU!', 'LARI!', 'AWAS!', 'HEI!', 'YUK!', 'GAS!', 'GOL!',
+                'APA?', 'SIAPA?', 'MANA?', 'KENAPA?', 'BISA?', 'MAU?', 'KAPAN?', 'YAH?', 'LOH?',
+                'SATU,', 'DUA,', 'TIGA,', 'AYO,', 'NAH,', 'OKE.', 'PAS.', 'SAH.', 'TOP.', 'SIP.',
+                'KE-1', 'KE-2', 'NO-1', '100%', '50%', '99%', 'A-1!', 'OK?!', 'HA?!', 'WOW!'
+            ],
+            // Level 21-24: 4-6 huruf kecepatan menengah
+            tier21_24: [
+                'BANGKIT', 'PERKASA', 'TANGGUH', 'SATRIA', 'PRABU', 'JENDRAL', 'BENTENG', 'SERBUAN',
+                'GELEGAR', 'HALILINTAR', 'KILATAN', 'TENDANG', 'PUKULAN', 'LOMPATAN', 'PERISAI',
+                'PENJAGA', 'PEMBELA', 'PEJUANG', 'KESATRIA', 'PANGGLIMA', 'KEKUATAN', 'SEMANGAT'
+            ],
+            // Level 25 True Boss: 4-7 karakter bertanda baca kecepatan rada cepat
+            tier25_trueboss: [
+                'SERANG!', 'TENDANG!', 'HANCUR!', 'MENANG!', 'BANGKIT!', 'HENSHIN!', 'ICHIGO!',
+                'DIMANA?', 'SIAPAKAH?', 'BERANI?', 'KALAH?!', 'MUSNAH!', 'JAGALAH!', 'TERBANG!',
+                'RIDER-1', 'NO-1!', '100%!', '99.9%', 'JUARA-1', 'HEBAT!!', 'AWAS!!', 'MAJU!!',
+                'KICK!!', 'PUNCH!', 'LEADER?', 'SHOCKER!'
+            ]
+        };
+
+        // Konfigurasi Progresi Lengkap 25 Level (Setiap level memiliki 5 musuh)
+        function getLevelConfig(level, enemyIndex = 1) {
+            const isFinalWave = enemyIndex === 5;
+            if (level >= 1 && level <= 5) {
+                return {
+                    enemyName: `Kroco Lv.${level}`,
+                    enemiesCount: 5,
+                    enemyMaxHp: 40 + (level - 1) * 5,
+                    enemyDamage: 8 + level,
+                    turnDuration: 25.0,
+                    wordTier: 'tier1_5',
+                    shortLabel: '3-5 Huruf',
+                    desc: `Lv.${level}: 5 Kroco (3-5 Huruf, Pelan 25d)`,
+                    rank: 'kroco'
+                };
+            } else if (level >= 6 && level <= 9) {
+                return {
+                    enemyName: `Kroco Prajurit Lv.${level}`,
+                    enemiesCount: 5,
+                    enemyMaxHp: 65 + (level - 6) * 10,
+                    enemyDamage: 12 + (level - 6),
+                    turnDuration: 25.0,
+                    wordTier: 'tier6_10',
+                    shortLabel: '4-6 Huruf',
+                    desc: `Lv.${level}: 5 Prajurit (4-6 Huruf, Pelan 25d)`,
+                    rank: 'kroco'
+                };
+            } else if (level === 10) {
+                return {
+                    enemyName: isFinalWave ? "Rafi" : "Pengawal Rafi Lv.10",
+                    enemiesCount: 5,
+                    enemyMaxHp: isFinalWave ? 180 : 75,
+                    enemyDamage: isFinalWave ? 18 : 13,
+                    turnDuration: 25.0,
+                    wordTier: 'tier6_10',
+                    shortLabel: 'BOSS Rafi',
+                    desc: "Lv.10 BOSS Rafi! (4 Kroco + Boss, Pelan 25d)",
+                    rank: isFinalWave ? 'boss' : 'elite',
+                    bossForm: isFinalWave ? 'rafi_10' : null
+                };
+            } else if (level >= 11 && level <= 15) {
+                return {
+                    enemyName: `Kroco Sandi Lv.${level}`,
+                    enemiesCount: 5,
+                    enemyMaxHp: 85 + (level - 11) * 10,
+                    enemyDamage: 15 + (level - 11),
+                    turnDuration: 25.0,
+                    wordTier: 'tier11_15',
+                    shortLabel: 'Huruf Rumit',
+                    desc: `Lv.${level}: Huruf Rumit (4-6 Huruf, Pelan 25d)`,
+                    rank: 'elite'
+                };
+            } else if (level === 16) {
+                return {
+                    enemyName: isFinalWave ? "Rafi" : "Pengawal Rafi Lv.16",
+                    enemiesCount: 5,
+                    enemyMaxHp: isFinalWave ? 220 : 95,
+                    enemyDamage: isFinalWave ? 20 : 16,
+                    turnDuration: 25.0,
+                    wordTier: 'tier16_20',
+                    shortLabel: 'BOSS Rafi',
+                    desc: "Lv.16 BOSS Rafi! (4 Kroco + Boss Tanda Baca, 25d)",
+                    rank: isFinalWave ? 'boss' : 'elite',
+                    bossForm: isFinalWave ? 'rafi_16' : null
+                };
+            } else if (level >= 17 && level <= 19) {
+                return {
+                    enemyName: `Kroco Simbol Lv.${level}`,
+                    enemiesCount: 5,
+                    enemyMaxHp: 95 + (level - 16) * 10,
+                    enemyDamage: 16 + (level - 16),
+                    turnDuration: 25.0,
+                    wordTier: 'tier16_20',
+                    shortLabel: 'Tanda Baca',
+                    desc: `Lv.${level}: Tanda Baca (3-5 Karakter, Pelan 25d)`,
+                    rank: 'elite'
+                };
+            } else if (level === 20) {
+                return {
+                    enemyName: isFinalWave ? "Rafi 2.0" : "Pengawal Rafi 2.0",
+                    enemiesCount: 5,
+                    enemyMaxHp: isFinalWave ? 260 : 115,
+                    enemyDamage: isFinalWave ? 22 : 19,
+                    turnDuration: 25.0,
+                    wordTier: 'tier16_20',
+                    shortLabel: 'Rafi 2.0',
+                    desc: "Lv.20 BOSS Rafi 2.0! (4 Kroco + Boss, 25d)",
+                    rank: isFinalWave ? 'boss' : 'elite',
+                    bossForm: isFinalWave ? 'rafi_20' : null
+                };
+            } else if (level >= 21 && level <= 24) {
+                return {
+                    enemyName: `Kroco Elit Lv.${level}`,
+                    enemiesCount: 5,
+                    enemyMaxHp: 120 + (level - 21) * 12,
+                    enemyDamage: 20 + (level - 21),
+                    turnDuration: 20.0,
+                    wordTier: 'tier21_24',
+                    shortLabel: 'Menengah 20d',
+                    desc: `Lv.${level}: Elit (4-6 Huruf, Menengah 20d)`,
+                    rank: 'elite'
+                };
+            } else {
+                // Level 25: Langsung melawan TRUE BOSS Rafi-Dangerous Zombie (5 Nyawa / Bangkit 5x)!
+                return {
+                    enemyName: "Rafi-Dangerous Zombie",
+                    enemiesCount: 1,
+                    enemyMaxHp: 220,
+                    enemyDamage: 26,
+                    turnDuration: 15.0,
+                    wordTier: 'tier25_trueboss',
+                    shortLabel: 'Zombie Boss',
+                    desc: "Lv.25 TRUE BOSS: Rafi-Dangerous Zombie (5 Nyawa • 15d)",
+                    rank: 'true_boss',
+                    bossForm: 'rafi_25',
+                    zombieLives: 5
+                };
+            }
+        }
+
+        function checkEnemyDefeated() {
+            if (state.enemy.hp <= 0) {
+                const defeatedRank = state.enemy.rank;
+                const isMidBoss = defeatedRank === 'boss';
+
+                // Mekanisme Bangkit 5x Khusus Rafi-Dangerous Zombie (Level 25)
+                if (defeatedRank === 'true_boss' && state.enemy.zombieLives > 1) {
+                    state.enemy.zombieLives--;
+                    state.enemy.hp = state.enemy.maxHp;
+                    state.enemy.regenTimer = 0;
+                    state.enemy.laughTimer = 1.6;
+                    state.enemy.animState = 'intro';
+                    state.enemy.animTimer = 0.85;
+                    state.score += 500;
+
+                    audio.playBossIntroRoar();
+                    triggerScreenShake();
+                    spawnParticles(0.75, 0.54, '#f8fafc', 36);
+                    spawnParticles(0.75, 0.54, '#ef4444', 28);
+                    spawnFloatingText(`BANGKIT KEMBALI! (NYAWA ${state.enemy.zombieLives}/5)`, 0.72, 0.28, '#fda4af', 22);
+
+                    resetTurnTimer();
+                    setNewSingleWord();
+                    updateHUD();
+                    return;
+                }
+
+                state.enemiesDefeated++;
+                state.score += 300 * state.level;
+
+                // Peluang Drop Item Recovery HP
+                const isBossWave = defeatedRank === 'boss' || defeatedRank === 'true_boss';
+                if (Math.random() < 0.65 || isBossWave) {
+                    state.player.potions++;
+                    potionIcon.classList.remove('item-pop');
+                    void potionIcon.offsetWidth;
+                    potionIcon.classList.add('item-pop');
+                    spawnFloatingText(`DROP: RECOVERY HP!`, 0.72, 0.44, '#4ade80', 20);
+                }
+
+                spawnParticles(0.73, 0.55, '#f8fafc', 32);
+
+                // Cek apakah masih ada sisa dari 5 musuh di level saat ini
+                if (state.enemyIndexInLevel < state.enemiesTotalInLevel) {
+                    audio.playVictoryFanfare();
+                    state.enemyIndexInLevel++;
+                    const cfg = getLevelConfig(state.level, state.enemyIndexInLevel);
+                    const isBoss5 = cfg.rank === 'boss' || cfg.rank === 'true_boss';
+                    state.enemy.name = isBoss5 ? cfg.enemyName : `${cfg.enemyName} (${state.enemyIndexInLevel}/5)`;
+                    state.enemy.maxHp = cfg.enemyMaxHp;
+                    state.enemy.hp = cfg.enemyMaxHp;
+                    state.enemy.damage = cfg.enemyDamage;
+                    state.enemy.rank = cfg.rank;
+                    state.enemy.bossForm = cfg.bossForm || null;
+                    resetTurnTimer();
+
+                    // Animasi Dramatis Khusus saat Boss Muncul di Level 10, 16, 20, atau 25!
+                    if (isBoss5) {
+                        const storyKeyByLevel = {
+                            10: 'level10_boss_intro',
+                            16: 'level16_boss_intro',
+                            20: 'level20_boss_intro'
+                        };
+                        audio.playBossIntroRoar();
+                        state.enemy.animState = 'intro';
+                        state.enemy.animTimer = 1.4;
+                        state.enemy.auraAlpha = 1.0;
+                        spawnParticles(0.74, 0.50, '#c084fc', 45);
+                        spawnParticles(0.74, 0.50, '#facc15', 30);
+                        updateHUD();
+
+                        const storyKey = storyKeyByLevel[state.level];
+                        if (storyKey) {
+                            showStoryChapter(storyKey, () => {
+                                resetTurnTimer();
+                                setNewSingleWord();
+                                updateHUD();
+                            });
+                        } else {
+                            resetTurnTimer();
+                            setNewSingleWord();
+                            updateHUD();
+                        }
+                        return;
+                    }
+
+                    setNewSingleWord();
+                    updateHUD();
+                    return;
+                }
+
+                // Tandai level selesai
+                state.completedLevels.add(state.level);
+
+                // Jika sudah mengalahkan Level 25 True Boss -> Story Epilog Bagian 6 lalu TAMAT!
+                if (state.level >= state.maxGameLevel) {
+                    audio.playBossDefeatDramatic();
+                    state.enemy.animState = 'defeated';
+                    state.enemy.animTimer = 2.6;
+                    spawnParticles(0.74, 0.52, '#f8fafc', 50);
+                    spawnParticles(0.74, 0.52, '#facc15', 45);
+                    spawnParticles(0.74, 0.52, '#ef4444', 40);
+                    spawnSlashEffect(0.74, 0.52, '#facc15', true);
+
+                    showStoryChapter('level25_boss_outro', () => {
+                        audio.playVictoryFanfare();
+                        endGame(true);
+                    });
+                    return;
+                }
+
+                // Fungsi transisi naik ke level berikutnya
+                const proceedToNextLevel = () => {
+                    spawnFloatingText(`LEVEL ${state.level} SELESAI! LEVEL UP!`, 0.68, 0.22, '#facc15', 25);
+                    const nextLv = state.level + 1;
+                    // Pulihkan sedikit HP setiap naik level
+                    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 25);
+                    startLevel(nextLv);
+                };
+
+                // Efek Dramatis & Dialog Story ketika Boss Level 10, 16, atau 20 Berhasil Dikalahkan!
+                if (isMidBoss) {
+                    audio.playBossDefeatDramatic();
+                    state.enemy.animState = 'defeated';
+                    state.enemy.animTimer = 2.6;
+                    spawnParticles(0.74, 0.52, '#a855f7', 50);
+                    spawnParticles(0.74, 0.52, '#facc15', 40);
+                    spawnParticles(0.74, 0.52, '#ef4444', 35);
+                    spawnSlashEffect(0.74, 0.52, '#facc15', true);
+
+                    if (state.level === 10) {
+                        showStoryChapter('level10_boss_outro', () => {
+                            proceedToNextLevel();
+                        });
+                    } else if (state.level === 20) {
+                        showStoryChapter('level20_boss_outro', () => {
+                            proceedToNextLevel();
+                        });
+                    } else {
+                        showBossDramaticCutscene({
+                            tag: `💥 BOSS LEVEL ${state.level} DIKALAHKAN! 💥`,
+                            title: `RAFI MUNDUR KE KODE TERDALAM!`,
+                            quote: '"Ini belum selesai! Lihat saja nanti di lantai berikutnya!"',
+                            borderColor: 'border-amber-400',
+                            duration: 3000,
+                            onComplete: () => {
+                                proceedToNextLevel();
+                            }
+                        });
+                    }
+                    return;
+                }
+
+                audio.playVictoryFanfare();
+                proceedToNextLevel();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * DATA STORY 6 BAGIAN & KONTROL DIALOG CERITA
+         * ============================================================================
+         */
+        const STORY_CHAPTERS = {
+            level1_intro: {
+                badge: 'BAGIAN 1 • LEVEL 1 (AWAL PERJALANAN)',
+                title: 'Terjebak di Dunia Game',
+                borderClass: 'border-rose-500/80',
+                pages: [
+                    `<p>Layar monitor berkedip liar sebelum cahaya putih menyilaukan menyedot kesadaranku ke dalam kegelapan. Saat membuka mata, aku tidak lagi duduk di depan layar—aku berdiri di tengah dunia game yang terasa sangat nyata.</p>
+                     <p class="p-3 rounded-xl bg-rose-950/80 border border-rose-500/70 text-rose-300 font-mono-code font-extrabold text-center tracking-wide shadow-inner">[SISTEM TERKUNCI: KALAHKAN PENJAGA INTI UNTUK KELUAR]</p>
+                     <p>Tidak ada tombol <em>Pause</em>, tidak ada tombol <em>Exit</em>. Satu-satunya jalan pulang adalah terus maju dan bertahan hidup.</p>`
+                ]
+            },
+            level5_intro: {
+                badge: 'BAGIAN 2 • LEVEL 5',
+                title: 'Tanda-Tanda Keberadaan Sang Penjaga',
+                borderClass: 'border-amber-400/80',
+                pages: [
+                    `<p>Empat level telah kulewati, namun suasana di <strong>Level 5</strong> ini terasa berbeda. Musuh-musuh yang kutemui tampak ketakutan, dan sebagian besar sudah hancur sebelum sempat kuserang.</p>
+                     <p>Di dinding batu yang retak, terukir bekas serangan raksasa yang masih menyala. Seseorang—atau sesuatu—di dalam game ini menyadari kehadiranku. Ia tidak menunggu di akhir permainan; ia sedang mengawasiku dari balik bayangan.</p>`
+                ]
+            },
+            level10_boss_intro: {
+                badge: 'BAGIAN 3 • LEVEL 10 (BOSS MUNCUL)',
+                title: 'Pertemuan Pertama dengan Boss Rafi',
+                borderClass: 'border-purple-400/80',
+                pages: [
+                    `<p>Gerbang besi di ujung <strong>Level 10</strong> terbuka dengan suara berderit keras. Di sana berdiri sosok tinggi besar dengan penampilan standar, menatapku dengan tatapan meremehkan.</p>
+                     <div class="p-3.5 rounded-xl bg-purple-950/75 border-l-4 border-purple-400 text-purple-100 italic">
+                        "Jadi kau pemain dari dunia luar yang mengacaukan sistemku?" suaranya menggema berat. "Kau pikir dengan mengalahkan kroco rendahan kau bisa keluar dari sini? Mari kuberi tahu batas kemampuanmu!"
+                     </div>`
+                ]
+            },
+            level10_boss_outro: {
+                badge: 'BAGIAN 3 • LEVEL 10 (BOSS MUNDUR)',
+                title: 'Portal Gelap Sang Penjaga',
+                borderClass: 'border-purple-400/80',
+                pages: [
+                    `<p>Pertarungan sengit pun pecah. Saat pertahanannya runtuh oleh serangan terakhirku, ia melompat mundur sambil memegangi lukanya yang mengeluarkan percikan data.</p>
+                     <div class="p-3.5 rounded-xl bg-purple-950/75 border-l-4 border-amber-400 text-amber-200 font-bold italic">
+                        "Ini baru pemanasan!" serunya sebelum menghilang ke dalam portal gelap.
+                     </div>`
+                ]
+            },
+            level16_boss_intro: {
+                badge: 'BAGIAN 4 • LEVEL 16 (BOSS MUNCUL)',
+                title: 'Armor & Senjata Terlarang',
+                borderClass: 'border-lime-400/80',
+                pages: [
+                    `<p>Memasuki arena <strong>Level 16</strong>, aku tertegun melihat sosok yang menghadang di depanku. Ia bukan lagi penjaga biasa seperti di Level 10. Tubuhnya kini terbalut <strong>armor aneh</strong> dengan bentuk asimetris dan ukiran simbol asing, sementara di tangannya tergenggam <strong>senjata aneh</strong> yang memancarkan energi tak dikenal.</p>
+                     <div class="p-3.5 rounded-xl bg-slate-900/90 border-l-4 border-lime-400 text-lime-200 italic">
+                        "Kekalahan di Level 10 adalah penghinaan!" geramnya penuh amarah. "Aku telah menjarah artifak dan persenjataan terlarang dari sudut terdalam kode game ini. Dengan armor dan senjata ini, kau takkan punya kesempatan untuk menekan tombol 'Continue'!"
+                     </div>`
+                ]
+            },
+            level20_boss_intro: {
+                badge: 'BAGIAN 5 • LEVEL 20 (BOSS MUNCUL)',
+                title: 'Perubahan Warna & Misteri Wujud',
+                borderClass: 'border-indigo-400/80',
+                pages: [
+                    `<p>Di pusat server <strong>Level 20</strong>, hawa dingin yang mencekam langsung menyergap. Sosok itu kembali muncul, namun kali ini <strong>warna tubuhnya telah berubah total</strong>—pucat kelabu dengan pendaran aura gelap yang ganjil, dan ia memamerkan <strong>kemampuan bertarung yang sama sekali berbeda</strong> dari yang pernah kulihat di Level 10.</p>
+                     <p>Aku terpaku menatapnya; gerakan dan auranya begitu tidak wajar—<em>apakah dia sudah mati dan berubah menjadi hantu, atau justru bangkit sebagai zombie?</em></p>
+                     <div class="p-3.5 rounded-xl bg-indigo-950/80 border-l-4 border-indigo-400 text-indigo-100 italic">
+                        "Wujud lamaku sudah mati bersama kekalahanku," ucapnya dengan suara bergema yang menyeramkan. "Aku sudah mempersiapkan semua ini... lihat saja nanti di Level 25!"
+                     </div>`
+                ]
+            },
+            level20_boss_outro: {
+                badge: 'BAGIAN 5 • LEVEL 20 (KABUT GELAP)',
+                title: 'Menuju Lantai Terakhir',
+                borderClass: 'border-indigo-400/80',
+                pages: [
+                    `<p>Saat seranganku berhasil menumbangkannya, tubuhnya tidak hancur, melainkan lenyap menjadi kabut gelap yang melesat naik menuju lantai terakhir di <strong>Level 25</strong>...</p>`
+                ]
+            },
+            level25_boss_intro: {
+                badge: 'BAGIAN 6 • LEVEL 25 (FINAL BOSS)',
+                title: 'Dangerous Zombie Mode — Mekanis Abadi',
+                borderClass: 'border-rose-500/90',
+                pages: [
+                    `<p>Lantai terakhir ini dipenuhi <em>glitch</em> merah yang menyilaukan. Di depan gerbang <em>Log Out</em>, wujud terakhirnya akhirnya muncul. Tidak ada lagi sisa tubuh organik atau daging—seluruh tubuhnya kini adalah <strong>rangka robotik murni</strong> yang terinfeksi virus <strong>Dangerous Zombie</strong>. Kabel-kabel energi bertegangan tinggi menjuntai liar, sementara matanya menyala merah penuh kegilaan.</p>
+                     <p class="text-amber-300 font-bold">Setiap kali sistemnya dihancurkan, inti reaktor di dadanya akan kembali berdenyut untuk bangkit lagi hingga 5 nyawa!</p>`
+                ]
+            },
+            level25_boss_outro: {
+                badge: 'BAGIAN 6 • EPILOG LEVEL 25',
+                title: 'Celah Bug Dimensi & Gerbang Pulang',
+                borderClass: 'border-rose-500/90',
+                pages: [
+                    `<p>Pertarungan paling brutal pun berakhir. Setelah menguras seluruh tenagaku, aku akhirnya menghancurkan inti reaktornya hingga meledak. Namun, di tengah asap ledakan, sisa kepala mekanisnya yang masih menyala merah merayap masuk ke dalam celah <em>bug</em> dimensi di dinding arena sebelum sistem sempat menghapusnya.</p>
+                     <div class="p-3.5 rounded-xl bg-rose-950/85 border-l-4 border-rose-500 text-rose-200 font-extrabold italic">
+                        "Ini belum berakhir! Lihat saja nanti... aku akan membalasmu di game yang lainnya!"
+                     </div>
+                     <p class="text-emerald-300 font-semibold">Celah dimensi itu tertutup rapat, dan gerbang cahaya putih menuju dunia nyata akhirnya terbuka di hadapanku. Aku selamat—setidaknya untuk saat ini.</p>`
+                ]
+            }
+        };
+
+        let activeStorySession = null;
+
+        function showStoryChapter(chapterKey, onFinish) {
+            const chapter = STORY_CHAPTERS[chapterKey];
+            if (!chapter) {
+                if (typeof onFinish === 'function') onFinish();
+                return;
+            }
+            state.isCutscene = true;
+            activeStorySession = {
+                chapter,
+                pageIndex: 0,
+                onFinish
+            };
+            renderStoryPage();
+            storyModal.classList.remove('hidden');
+        }
+
+        function renderStoryPage() {
+            if (!activeStorySession) return;
+            const { chapter, pageIndex } = activeStorySession;
+            const totalPages = chapter.pages.length;
+
+            storyCardBox.className = `max-w-2xl w-full bg-gradient-to-b from-slate-900/95 via-slate-950/95 to-slate-900/95 border-2 ${chapter.borderClass || 'border-cyan-400/70'} rounded-2xl p-5 sm:p-7 shadow-2xl flex flex-col justify-between gap-4 relative overflow-hidden`;
+            storyChapterBadge.textContent = chapter.badge;
+            storyTitleText.textContent = chapter.title;
+            storyPageIndicator.textContent = `${pageIndex + 1} / ${totalPages}`;
+            storyBodyText.innerHTML = chapter.pages[pageIndex];
+
+            storyNextBtn.textContent = (pageIndex + 1 < totalPages) ? 'Lanjut ➔' : 'Mulai Bertarung! ⚔️';
+        }
+
+        function closeActiveStory() {
+            if (!activeStorySession) return;
+            const callback = activeStorySession.onFinish;
+            activeStorySession = null;
+            storyModal.classList.add('hidden');
+            state.isCutscene = false;
+            if (typeof callback === 'function') callback();
+        }
+
+        /**
+         * ============================================================================
+         * STATE UTAMA PERMAINAN & REFERENSI ELEMEN DOM
+         * ============================================================================
+         */
+        const state = {
+            playerName: 'Rider Ichigo',
+            isPlaying: false,
+            isCutscene: false,
+            level: 1,
+            maxGameLevel: 25,
+            enemyIndexInLevel: 1,
+            enemiesTotalInLevel: 5,
+            completedLevels: new Set(),
+            seenStories: new Set(),
+            score: 0,
+            combo: 0,
+            enemiesDefeated: 0,
+            totalKeystrokes: 0,
+            correctKeystrokes: 0,
+            startTime: 0,
+
+            // Status Kamen Rider Ichigo (Player)
+            player: {
+                hp: 100,
+                maxHp: 100,
+                mana: 0,
+                maxMana: 100,
+                potions: 1,
+                animState: 'idle', // idle | attack | ultimate | hurt
+                animTimer: 0,
+                xOffset: 0,
+                yOffset: 0
+            },
+
+            // Status Musuh (Kroco / Boss Rafi)
+            enemy: {
+                name: 'Kroco Lv.1',
+                rank: 'kroco',
+                bossForm: null,
+                hp: 40,
+                maxHp: 40,
+                damage: 9,
+                zombieLives: 1,
+                zombieMaxLives: 1,
+                regenTimer: 0,
+                laughTimer: 0,
+                animState: 'idle', // idle | attack | hurt | intro | defeated
+                animTimer: 0,
+                auraAlpha: 0,
+                xOffset: 0
+            },
+
+            // Timer Serangan Musuh
+            turnDuration: 25.0,
+            turnTimer: 25.0,
+
+            // Kata Tunggal yang Sedang Dikerjakan
+            currentWord: 'API',
+            typedIndex: 0
+        };
+
+        // Elemen DOM Utama
+        const gameWrapper = document.getElementById('gameWrapper');
+        const canvas = document.getElementById('battleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const levelBadge = document.getElementById('levelBadge');
+        const enemyQueueBadge = document.getElementById('enemyQueueBadge');
+        const levelDescTag = document.getElementById('levelDescTag');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const comboDisplay = document.getElementById('comboDisplay');
+        const timerSeconds = document.getElementById('timerSeconds');
+        const attackTimerBar = document.getElementById('attackTimerBar');
+
+        const singleWordBox = document.getElementById('singleWordBox');
+        const singleWordDisplay = document.getElementById('singleWordDisplay');
+        const wordProgressText = document.getElementById('wordProgressText');
+        const nextKeyChar = document.getElementById('nextKeyChar');
+
+        const ultimateBtn = document.getElementById('ultimateBtn');
+        const manaCircleFill = document.getElementById('manaCircleFill');
+        const manaPercentText = document.getElementById('manaPercentText');
+        const ultBtnTitle = document.getElementById('ultBtnTitle');
+        const ultShortcutHint = document.getElementById('ultShortcutHint');
+
+        const healItemBtn = document.getElementById('healItemBtn');
+        const potionIcon = document.getElementById('potionIcon');
+        const potionCountBadge = document.getElementById('potionCountBadge');
+
+        const startModal = document.getElementById('startModal');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const startGameBtn = document.getElementById('startGameBtn');
+
+        const levelMapModal = document.getElementById('levelMapModal');
+        const levelMapSubtitle = document.getElementById('levelMapSubtitle');
+        const levelGridContainer = document.getElementById('levelGridContainer');
+        const openLevelMapBtn = document.getElementById('openLevelMapBtn');
+        const closeLevelMapBtn = document.getElementById('closeLevelMapBtn');
+
+        const lightningOverlay = document.getElementById('lightningOverlay');
+        const bossDramaticOverlay = document.getElementById('bossDramaticOverlay');
+        const bossDramaticBox = document.getElementById('bossDramaticBox');
+        const bossDramaticTag = document.getElementById('bossDramaticTag');
+        const bossDramaticTitle = document.getElementById('bossDramaticTitle');
+        const bossDramaticQuote = document.getElementById('bossDramaticQuote');
+
+        const storyModal = document.getElementById('storyModal');
+        const storyCardBox = document.getElementById('storyCardBox');
+        const storyChapterBadge = document.getElementById('storyChapterBadge');
+        const storyTitleText = document.getElementById('storyTitleText');
+        const storyPageIndicator = document.getElementById('storyPageIndicator');
+        const storyBodyText = document.getElementById('storyBodyText');
+        const storyNextBtn = document.getElementById('storyNextBtn');
+        const storySkipBtn = document.getElementById('storySkipBtn');
+
+        const muteBtn = document.getElementById('muteBtn');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+
+        const gameOverModal = document.getElementById('gameOverModal');
+        const gameOverTag = document.getElementById('gameOverTag');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const gameOverDesc = document.getElementById('gameOverDesc');
+        const restartGameBtn = document.getElementById('restartGameBtn');
+        const gameOverMapBtn = document.getElementById('gameOverMapBtn');
+
+        const mobileKeyboardBtn = document.getElementById('mobileKeyboardBtn');
+        const hiddenMobileInput = document.getElementById('hiddenMobileInput');
+
+        // Sistem Efek Visual Canvas
+        const particles = [];
+        const floatingTexts = [];
+        const slashEffects = [];
+
+        /**
+         * ============================================================================
+         * MESIN AUDIO SINTETIS (WEB AUDIO API)
+         * ============================================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playTone(freq, type, duration, vol = 0.14, slideFreq = null) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (slideFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+            playKey() {
+                this.playTone(540 + Math.random() * 140, 'triangle', 0.06, 0.1, 780);
+            }
+            playError() {
+                this.playTone(165, 'sawtooth', 0.22, 0.18, 95);
+            }
+            playPunch() {
+                this.playTone(260, 'square', 0.16, 0.16, 75);
+                setTimeout(() => this.playTone(440, 'triangle', 0.12, 0.12, 180), 40);
+            }
+            playRiderKick() {
+                this.playTone(190, 'sawtooth', 0.55, 0.24, 980);
+                setTimeout(() => this.playTone(110, 'square', 0.45, 0.28, 45), 180);
+            }
+            playEnemyHit() {
+                this.playTone(145, 'sawtooth', 0.26, 0.2, 55);
+            }
+            playHeal() {
+                this.playTone(440, 'sine', 0.15, 0.15, 660);
+                setTimeout(() => this.playTone(660, 'sine', 0.2, 0.15, 880), 110);
+            }
+            playVictoryFanfare() {
+                [523, 659, 784, 1046].forEach((f, idx) => {
+                    setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.15), idx * 95);
+                });
+            }
+            playBossIntroRoar() {
+                this.playTone(115, 'sawtooth', 0.65, 0.25, 52);
+                setTimeout(() => this.playTone(230, 'square', 0.45, 0.2, 95), 220);
+            }
+            playBossDefeatDramatic() {
+                this.playTone(220, 'sawtooth', 0.7, 0.25, 42);
+                setTimeout(() => this.playTone(330, 'triangle', 0.5, 0.2, 660), 260);
+                setTimeout(() => this.playTone(523, 'triangle', 0.55, 0.2, 1046), 520);
+            }
+            playZombieLaugh() {
+                [340, 290, 320, 250, 280].forEach((f, idx) => {
+                    setTimeout(() => this.playTone(f, 'sawtooth', 0.11, 0.16, f - 45), idx * 95);
+                });
+            }
+        }
+        const audio = new SoundEngine();
+
+        /**
+         * ============================================================================
+         * FUNGSI CUTSCENE DRAMATIS BOSS & PETA 25 LEVEL
+         * ============================================================================
+         */
+        function triggerScreenShake() {
+            gameWrapper.classList.remove('shake-active');
+            void gameWrapper.offsetWidth;
+            gameWrapper.classList.add('shake-active');
+        }
+
+        function triggerLightningFlash() {
+            lightningOverlay.classList.remove('lightning-flash-active');
+            void lightningOverlay.offsetWidth;
+            lightningOverlay.classList.add('lightning-flash-active');
+        }
+
+        function showBossDramaticCutscene({ tag, title, quote, borderColor = 'border-purple-400', duration = 3000, onComplete }) {
+            state.isCutscene = true;
+            triggerScreenShake();
+            triggerLightningFlash();
+
+            bossDramaticTag.textContent = tag;
+            bossDramaticTitle.textContent = title;
+            bossDramaticQuote.textContent = quote;
+            bossDramaticBox.className = `max-w-lg w-full rounded-2xl border-2 ${borderColor} bg-gradient-to-b from-purple-950/95 via-slate-900/95 to-slate-950/95 px-5 py-4 shadow-[0_0_45px_rgba(168,85,247,0.75)] boss-dramatic-banner`;
+
+            bossDramaticOverlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                bossDramaticOverlay.classList.add('hidden');
+                state.isCutscene = false;
+                if (typeof onComplete === 'function') onComplete();
+            }, duration);
+        }
+
+        function renderLevelGrid() {
+            levelGridContainer.innerHTML = '';
+            levelMapSubtitle.innerHTML = `Halo <strong class="text-emerald-400">${state.playerName}</strong>! Setiap level berisi <strong>5 musuh</strong>. Pilih level untuk bertarung!`;
+
+            for (let lv = 1; lv <= 25; lv++) {
+                const cfg = getLevelConfig(lv, 5);
+                const isDone = state.completedLevels.has(lv);
+                const isCurrent = state.level === lv;
+                const isBossLv = lv === 10 || lv === 16 || lv === 20;
+                const isTrueBossLv = lv === 25;
+
+                const btn = document.createElement('button');
+                let borderStyle = 'border-slate-700 bg-slate-900/90 hover:border-emerald-400';
+                if (isTrueBossLv) {
+                    borderStyle = 'border-rose-500 bg-rose-950/50 hover:border-rose-300';
+                } else if (isBossLv) {
+                    borderStyle = 'border-amber-400 bg-amber-950/40 hover:border-amber-200';
+                } else if (isDone) {
+                    borderStyle = 'border-emerald-500/80 bg-emerald-950/40 hover:border-emerald-300';
+                }
+
+                if (isCurrent) {
+                    borderStyle += ' ring-2 ring-sky-400';
+                }
+
+                btn.className = `rounded-xl border-2 ${borderStyle} p-2 sm:p-2.5 flex flex-col items-center justify-center text-center transition transform hover:scale-105 active:scale-95 cursor-pointer relative shadow-md`;
+                btn.innerHTML = `
+                    ${isDone ? '<span class="absolute top-1 right-1.5 text-[10px] text-emerald-400 font-bold">✔</span>' : ''}
+                    ${(isBossLv || isTrueBossLv) ? '<span class="text-xs sm:text-sm leading-none mb-0.5">👑</span>' : ''}
+                    <span class="text-base sm:text-xl font-extrabold text-white font-mono-code leading-tight">${lv}</span>
+                    <span class="text-[9px] sm:text-[10px] font-bold text-slate-300 truncate w-full mt-0.5">${cfg.shortLabel}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    levelMapModal.classList.add('hidden');
+                    startLevel(lv);
+                });
+                levelGridContainer.appendChild(btn);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * LOGIKA PERTARUNGAN & INPUT KETIKAN
+         * ============================================================================
+         */
+        function startLevel(lv) {
+            state.level = Math.max(1, Math.min(state.maxGameLevel, lv));
+            state.enemyIndexInLevel = 1;
+            const cfg = getLevelConfig(state.level, 1);
+            state.enemiesTotalInLevel = cfg.enemiesCount;
+
+            const isTrueBoss = cfg.rank === 'true_boss';
+            state.enemy.name = isTrueBoss ? cfg.enemyName : `${cfg.enemyName} (1/5)`;
+            state.enemy.rank = cfg.rank;
+            state.enemy.bossForm = cfg.bossForm || null;
+            state.enemy.maxHp = cfg.enemyMaxHp;
+            state.enemy.hp = cfg.enemyMaxHp;
+            state.enemy.damage = cfg.enemyDamage;
+            state.enemy.zombieLives = cfg.zombieLives || 1;
+            state.enemy.zombieMaxLives = cfg.zombieLives || 1;
+            state.enemy.regenTimer = 0;
+            state.enemy.laughTimer = 0;
+            state.enemy.animState = 'idle';
+            state.enemy.animTimer = 0;
+            state.enemy.auraAlpha = isTrueBoss ? 0.9 : 0;
+
+            resetTurnTimer();
+            setNewSingleWord();
+            updateHUD();
+
+            if (isTrueBoss) {
+                audio.playBossIntroRoar();
+                state.enemy.animState = 'intro';
+                state.enemy.animTimer = 1.2;
+                showStoryChapter('level25_boss_intro', () => {
+                    resetTurnTimer();
+                    setNewSingleWord();
+                    updateHUD();
+                });
+            } else if (lv === 1 && !state.seenStories.has('level1_intro')) {
+                state.seenStories.add('level1_intro');
+                showStoryChapter('level1_intro', () => {
+                    resetTurnTimer();
+                    setNewSingleWord();
+                    updateHUD();
+                });
+            } else if (lv === 5 && !state.seenStories.has('level5_intro')) {
+                state.seenStories.add('level5_intro');
+                showStoryChapter('level5_intro', () => {
+                    resetTurnTimer();
+                    setNewSingleWord();
+                    updateHUD();
+                });
+            }
+        }
+
+        function spawnFloatingText(text, normX, normY, color = '#ffffff', size = 20) {
+            floatingTexts.push({
+                text,
+                normX,
+                normY,
+                color,
+                size,
+                alpha: 1.0,
+                vy: -0.14
+            });
+        }
+
+        function spawnParticles(normX, normY, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.08 + Math.random() * 0.35;
+                particles.push({
+                    normX,
+                    normY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 0.1,
+                    size: 3 + Math.random() * 5,
+                    color,
+                    alpha: 1.0
+                });
+            }
+        }
+
+        function spawnSlashEffect(normX, normY, color = '#38bdf8', isGiant = false) {
+            slashEffects.push({
+                normX,
+                normY,
+                color,
+                isGiant,
+                alpha: 1.0,
+                angle: -0.45 + (Math.random() - 0.5) * 0.4
+            });
+        }
+
+        function resetTurnTimer() {
+            const cfg = getLevelConfig(state.level, state.enemyIndexInLevel);
+            state.turnDuration = cfg.turnDuration;
+            state.turnTimer = cfg.turnDuration;
+        }
+
+        function setNewSingleWord() {
+            const cfg = getLevelConfig(state.level, state.enemyIndexInLevel);
+            const pool = WORD_POOLS[cfg.wordTier] || WORD_POOLS.tier1_5;
+            let nextWord = pool[Math.floor(Math.random() * pool.length)];
+            if (pool.length > 1 && nextWord === state.currentWord) {
+                nextWord = pool[(pool.indexOf(nextWord) + 1) % pool.length];
+            }
+            state.currentWord = nextWord.toUpperCase();
+            state.typedIndex = 0;
+            renderSingleWord();
+        }
+
+        function renderSingleWord() {
+            const word = state.currentWord;
+            const len = word.length;
+            let sizeClass = 'text-4xl sm:text-6xl md:text-7xl';
+            if (len >= 8) {
+                sizeClass = 'text-2xl sm:text-4xl md:text-5xl';
+            } else if (len >= 6) {
+                sizeClass = 'text-3xl sm:text-5xl md:text-6xl';
+            }
+
+            singleWordDisplay.className = `font-mono-code font-extrabold uppercase tracking-[0.14em] sm:tracking-[0.2em] text-center select-none flex flex-wrap items-center justify-center gap-x-1 sm:gap-x-1.5 ${sizeClass}`;
+            singleWordDisplay.innerHTML = '';
+
+            for (let i = 0; i < len; i++) {
+                const span = document.createElement('span');
+                span.textContent = word[i];
+                if (i < state.typedIndex) {
+                    span.className = 'text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.75)]';
+                } else if (i === state.typedIndex) {
+                    span.className = 'text-amber-300 underline decoration-4 underline-offset-8 animate-pulse drop-shadow-[0_0_12px_rgba(253,224,71,0.85)]';
+                } else {
+                    span.className = 'text-slate-100';
+                }
+                singleWordDisplay.appendChild(span);
+            }
+
+            wordProgressText.textContent = `${state.typedIndex} / ${len} Huruf`;
+            const targetChar = word[state.typedIndex] || '✓';
+            nextKeyChar.textContent = targetChar;
+        }
+
+        function updateHUD() {
+            const cfg = getLevelConfig(state.level, state.enemyIndexInLevel);
+            levelBadge.textContent = `Lv.${state.level} / ${state.maxGameLevel}`;
+            if (state.enemy.rank === 'true_boss') {
+                enemyQueueBadge.textContent = `💀 Nyawa ${state.enemy.zombieLives}/${state.enemy.zombieMaxLives}`;
+            } else {
+                enemyQueueBadge.textContent = `Musuh ${state.enemyIndexInLevel}/${state.enemiesTotalInLevel}`;
+            }
+            levelDescTag.textContent = cfg.desc;
+            scoreDisplay.textContent = state.score.toLocaleString('id-ID');
+            comboDisplay.textContent = `${state.combo}x`;
+
+            // Update Mana & Ultimate Button
+            const manaPct = Math.min(100, Math.round((state.player.mana / state.player.maxMana) * 100));
+            manaCircleFill.style.height = `${manaPct}%`;
+            manaPercentText.textContent = `${manaPct}%`;
+
+            if (manaPct >= 100) {
+                ultimateBtn.disabled = false;
+                ultimateBtn.classList.add('ult-ready');
+                ultBtnTitle.innerHTML = 'RIDER<br>KICK!';
+                ultShortcutHint.innerHTML = '<span class="text-amber-300 font-extrabold animate-pulse">SIAP! TEKAN SPASI</span>';
+            } else {
+                ultimateBtn.disabled = true;
+                ultimateBtn.classList.remove('ult-ready');
+                ultBtnTitle.innerHTML = 'Ultimate<br>Skill';
+                ultShortcutHint.innerHTML = 'Tekan <kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-amber-300 font-bold">SPASI</kbd> saat 100%';
+            }
+
+            // Update Drop Item Recovery HP
+            if (state.player.potions > 0) {
+                healItemBtn.disabled = false;
+                healItemBtn.classList.remove('cursor-not-allowed', 'border-slate-600', 'bg-slate-800/40');
+                healItemBtn.classList.add('cursor-pointer', 'border-emerald-400', 'bg-emerald-950/50');
+                potionIcon.classList.remove('opacity-35');
+                potionCountBadge.classList.remove('hidden');
+                potionCountBadge.textContent = `x${state.player.potions}`;
+            } else {
+                healItemBtn.disabled = true;
+                healItemBtn.classList.add('cursor-not-allowed', 'border-slate-600', 'bg-slate-800/40');
+                healItemBtn.classList.remove('cursor-pointer', 'border-emerald-400', 'bg-emerald-950/50');
+                potionIcon.classList.add('opacity-35');
+                potionCountBadge.classList.add('hidden');
+            }
+        }
+
+        function handleCharacterTyped(char) {
+            if (!state.isPlaying || state.isCutscene) return;
+            const upperChar = char.toUpperCase();
+            const expectedChar = state.currentWord[state.typedIndex];
+            if (!expectedChar) return;
+
+            state.totalKeystrokes++;
+
+            if (upperChar === expectedChar) {
+                state.correctKeystrokes++;
+                state.typedIndex++;
+                audio.playKey();
+
+                if (state.typedIndex >= state.currentWord.length) {
+                    performPlayerAttack();
+                } else {
+                    renderSingleWord();
+                }
+            } else {
+                // Salah ketik -> Musuh langsung menyerang!
+                state.combo = 0;
+                audio.playError();
+                singleWordBox.classList.remove('word-error');
+                void singleWordBox.offsetWidth;
+                singleWordBox.classList.add('word-error');
+
+                if (state.enemy.rank === 'true_boss') {
+                    state.enemy.laughTimer = 1.6;
+                    audio.playZombieLaugh();
+                    spawnFloatingText('WAHAHAHA! SALAH KETIK! 🤣', 0.72, 0.25, '#fde047', 21);
+                } else {
+                    spawnFloatingText('SALAH KETIK!', 0.5, 0.72, '#f87171', 19);
+                }
+
+                performEnemyAttack(true);
+                updateHUD();
+            }
+        }
+
+        function performPlayerAttack() {
+            state.combo++;
+            const wordLen = state.currentWord.length;
+            const baseDmg = 18 + wordLen * 4 + Math.min(20, state.combo * 2);
+
+            state.enemy.hp = Math.max(0, state.enemy.hp - baseDmg);
+            state.player.mana = Math.min(state.player.maxMana, state.player.mana + 25 + wordLen * 2);
+            state.score += (40 + wordLen * 15) * Math.max(1, Math.floor(state.combo / 2));
+
+            state.player.animState = 'attack';
+            state.player.animTimer = 0.35;
+            state.enemy.animState = 'hurt';
+            state.enemy.animTimer = 0.32;
+
+            audio.playPunch();
+            triggerScreenShake();
+            spawnSlashEffect(0.73, 0.54, '#34d399', false);
+            spawnParticles(0.73, 0.54, '#34d399', 18);
+            spawnFloatingText(`-${baseDmg} HP!`, 0.73, 0.38, '#4ade80', 24);
+            spawnFloatingText(`+MANA BIRU`, 0.25, 0.36, '#38bdf8', 16);
+
+            resetTurnTimer();
+            checkEnemyDefeated();
+            if (state.isPlaying && state.enemy.hp > 0) {
+                setNewSingleWord();
+            }
+            updateHUD();
+        }
+
+        function triggerUltimateSkill() {
+            if (!state.isPlaying || state.isCutscene || state.player.mana < state.player.maxMana) return;
+
+            state.player.mana = 0;
+            state.player.animState = 'ultimate';
+            state.player.animTimer = 0.65;
+            state.enemy.animState = 'hurt';
+            state.enemy.animTimer = 0.6;
+
+            // Khusus Level 25 True Boss, Rider Kick mengurangi 50% Max HP bar nyawa aktif
+            let ultDmg = 135 + state.level * 6;
+            if (state.enemy.rank === 'true_boss') {
+                ultDmg = Math.ceil(state.enemy.maxHp * 0.5);
+            }
+
+            state.enemy.hp = Math.max(0, state.enemy.hp - ultDmg);
+            state.score += 450;
+
+            audio.playRiderKick();
+            triggerScreenShake();
+            triggerLightningFlash();
+            spawnSlashEffect(0.73, 0.52, '#facc15', true);
+            spawnParticles(0.73, 0.52, '#facc15', 38);
+            spawnParticles(0.73, 0.52, '#38bdf8', 28);
+            spawnFloatingText(`RIDER KICK!! -${ultDmg} HP`, 0.68, 0.30, '#fde047', 28);
+
+            resetTurnTimer();
+            checkEnemyDefeated();
+            if (state.isPlaying && state.enemy.hp > 0) {
+                setNewSingleWord();
+            }
+            updateHUD();
+        }
+
+        function performEnemyAttack(fromMistake = false) {
+            if (!state.isPlaying || state.isCutscene) return;
+            const dmg = state.enemy.damage;
+            state.player.hp = Math.max(0, state.player.hp - dmg);
+            state.player.animState = 'hurt';
+            state.player.animTimer = 0.35;
+            state.enemy.animState = 'attack';
+            state.enemy.animTimer = 0.38;
+
+            if (!fromMistake) {
+                audio.playEnemyHit();
+                spawnFloatingText('WAKTU HABIS!', 0.5, 0.25, '#fb7185', 20);
+            }
+            triggerScreenShake();
+            spawnSlashEffect(0.24, 0.55, '#ef4444', false);
+            spawnParticles(0.24, 0.55, '#ef4444', 18);
+            spawnFloatingText(`-${dmg} HP`, 0.24, 0.38, '#f87171', 23);
+
+            resetTurnTimer();
+
+            if (state.player.hp <= 0) {
+                endGame(false);
+            }
+        }
+
+        function useRecoveryPotion() {
+            if (!state.isPlaying || state.isCutscene || state.player.potions <= 0) return;
+            if (state.player.hp >= state.player.maxHp) {
+                spawnFloatingText('HP SUDAH PENUH!', 0.24, 0.34, '#fde047', 16);
+                return;
+            }
+            state.player.potions--;
+            const healAmount = 40;
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + healAmount);
+            audio.playHeal();
+            spawnParticles(0.24, 0.55, '#4ade80', 22);
+            spawnFloatingText(`+${healAmount} HP RECOVERY!`, 0.24, 0.35, '#4ade80', 21);
+            updateHUD();
+        }
+
+        function endGame(isVictory) {
+            state.isPlaying = false;
+            const elapsedMin = Math.max(0.1, (Date.now() - state.startTime) / 60000);
+            const wpm = Math.round((state.correctKeystrokes / 5) / elapsedMin);
+            const acc = state.totalKeystrokes > 0
+                ? Math.round((state.correctKeystrokes / state.totalKeystrokes) * 100)
+                : 100;
+
+            document.getElementById('statScore').textContent = state.score.toLocaleString('id-ID');
+            document.getElementById('statKills').textContent = state.enemiesDefeated;
+            document.getElementById('statWpm').textContent = wpm;
+            document.getElementById('statAccuracy').textContent = `${acc}%`;
+
+            if (isVictory) {
+                gameOverTag.textContent = 'MISI SELESAI • SISTEM TERBUKA';
+                gameOverTag.className = 'text-emerald-400 font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-1';
+                gameOverTitle.textContent = `Selamat, ${state.playerName}!`;
+                gameOverDesc.innerHTML = `Kamu telah menaklukkan seluruh 25 Level dan mengalahkan <strong class="text-amber-400">Rafi-Dangerous Zombie</strong>! Gerbang dunia nyata telah terbuka!`;
+                restartGameBtn.textContent = 'MAIN LAGI DARI LEVEL 1';
+            } else {
+                gameOverTag.textContent = 'PERTARUNGAN BERAKHIR';
+                gameOverTag.className = 'text-rose-500 font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-1';
+                gameOverTitle.textContent = `${state.playerName} Tumbang!`;
+                gameOverDesc.innerHTML = `Musuh berhasil mengalahkanmu di <strong class="text-amber-400">Level ${state.level}</strong>. Bangkit kembali dan kalahkan mereka!`;
+                restartGameBtn.textContent = 'ULANGI LEVEL INI';
+            }
+
+            gameOverModal.classList.remove('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * PENGGAMBARAN ARENA & KARAKTER DI CANVAS (KAMEN RIDER ICHIGO VS KROCO / RAFI)
+         * ============================================================================
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawRiderIchigo(x, y, scale, time) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            const breathe = Math.sin(time * 4) * 2.5;
+
+            // Bayangan bawah
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(0, 72, 34, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Syal Merah Berkibar Dinamis
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(-10, -18 + breathe);
+            const wave1 = Math.sin(time * 8) * 10;
+            const wave2 = Math.cos(time * 7) * 14;
+            ctx.quadraticCurveTo(-48, -24 + wave1, -78, -8 + wave2);
+            ctx.lineTo(-72, 8 + wave2);
+            ctx.quadraticCurveTo(-42, -6 + wave1, -8, -8 + breathe);
+            ctx.closePath();
+            ctx.fill();
+
+            // Kaki & Sepatu Bot Putih
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 11;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-8, 22);
+            ctx.lineTo(-16, 65);
+            ctx.moveTo(8, 22);
+            ctx.lineTo(18, 65);
+            ctx.stroke();
+
+            // Sepatu bot putih
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 11;
+            ctx.beginPath();
+            ctx.moveTo(-13, 48);
+            ctx.lineTo(-16, 67);
+            ctx.moveTo(14, 48);
+            ctx.lineTo(18, 67);
+            ctx.stroke();
+
+            // Badan Armor Hijau Tua Ichigo
+            ctx.fillStyle = '#065f46';
+            ctx.beginPath();
+            ctx.roundRect(-18, -18 + breathe, 36, 44, 10);
+            ctx.fill();
+
+            // Pelindung Dada (Converter Lung) Hijau Terang
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.roundRect(-14, -14 + breathe, 12, 20, 4);
+            ctx.roundRect(2, -14 + breathe, 12, 20, 4);
+            ctx.fill();
+
+            // Sabuk Typhoon Merah & Perak
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-18, 17 + breathe, 36, 8);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(0, 21 + breathe, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(0, 21 + breathe, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lengan & Sarung Tangan Putih
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(-16, -10 + breathe);
+            ctx.lineTo(-26, 12 + breathe);
+            ctx.moveTo(16, -10 + breathe);
+            ctx.lineTo(30, 4 + breathe);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(-22, 3 + breathe);
+            ctx.lineTo(-26, 14 + breathe);
+            ctx.moveTo(24, -2 + breathe);
+            ctx.lineTo(32, 5 + breathe);
+            ctx.stroke();
+
+            // Kepala / Helm Belalang Ichigo
+            ctx.fillStyle = '#047857';
+            ctx.beginPath();
+            ctx.arc(0, -36 + breathe, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Antena Perak
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-4, -52 + breathe);
+            ctx.lineTo(-14, -70 + breathe);
+            ctx.moveTo(4, -52 + breathe);
+            ctx.lineTo(14, -70 + breathe);
+            ctx.stroke();
+
+            // Mata Majemuk Merah Menyala
+            ctx.fillStyle = '#f43f5e';
+            ctx.shadowColor = '#fb7185';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.ellipse(-6, -37 + breathe, 6.5, 8.5, -0.25, 0, Math.PI * 2);
+            ctx.ellipse(8, -37 + breathe, 6.5, 8.5, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Pelindung Rahang Perak (Crusher)
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(-11, -26 + breathe);
+            ctx.lineTo(13, -26 + breathe);
+            ctx.lineTo(8, -17 + breathe);
+            ctx.lineTo(-7, -17 + breathe);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawKrocoEnemy(x, y, scale, time, rank) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            const breathe = Math.cos(time * 4.5) * 2.5;
+            const isElite = rank === 'elite';
+
+            // Bayangan
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(0, 72, 32, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kaki Hitam + Garis Tulang Putih
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-8, 22);
+            ctx.lineTo(-16, 66);
+            ctx.moveTo(8, 22);
+            ctx.lineTo(16, 66);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-10, 30);
+            ctx.lineTo(-15, 60);
+            ctx.moveTo(10, 30);
+            ctx.lineTo(15, 60);
+            ctx.stroke();
+
+            // Badan Kostum Hitam Shocker
+            ctx.fillStyle = '#111827';
+            ctx.beginPath();
+            ctx.roundRect(-17, -18 + breathe, 34, 44, 9);
+            ctx.fill();
+
+            // Motif Tulang Rusuk Putih
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2.5;
+            for (let r = 0; r < 3; r++) {
+                const ry = -9 + r * 8 + breathe;
+                ctx.beginPath();
+                ctx.moveTo(-10, ry);
+                ctx.lineTo(10, ry);
+                ctx.stroke();
+            }
+
+            // Sabuk Emas Elang Shocker
+            ctx.fillStyle = isElite ? '#ef4444' : '#eab308';
+            ctx.fillRect(-17, 17 + breathe, 34, 6);
+
+            // Lengan & Pentungan
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 8.5;
+            ctx.beginPath();
+            ctx.moveTo(-16, -10 + breathe);
+            ctx.lineTo(-30, 6 + breathe);
+            ctx.moveTo(16, -10 + breathe);
+            ctx.lineTo(25, 12 + breathe);
+            ctx.stroke();
+
+            // Tongkat Pentungan
+            ctx.strokeStyle = isElite ? '#f43f5e' : '#94a3b8';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(-28, 8 + breathe);
+            ctx.lineTo(-42, -16 + breathe);
+            ctx.stroke();
+
+            // Kepala Topeng Hitam
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, -36 + breathe, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ikat Kepala Merah Khusus Kroco Elit
+            if (isElite) {
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-18, -46 + breathe, 36, 5);
+            }
+
+            // Mata Kuning / Merah Tajam
+            ctx.fillStyle = isElite ? '#fb7185' : '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(-6, -36 + breathe, 4.5, 3.2, 0.2, 0, Math.PI * 2);
+            ctx.ellipse(6, -36 + breathe, 4.5, 3.2, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawRafiBoss(x, y, scale, time, bossForm) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            const breathe = Math.sin(time * 4.2) * 2.5;
+            const isZombie = bossForm === 'rafi_25';
+            const isSports = bossForm === 'rafi_16';
+            const isRafi2 = bossForm === 'rafi_20';
+
+            // Aura Boss di belakang
+            const auraColor = isZombie
+                ? 'rgba(239, 68, 68, 0.28)'
+                : isSports
+                    ? 'rgba(250, 204, 21, 0.25)'
+                    : 'rgba(168, 85, 247, 0.28)';
+            ctx.fillStyle = auraColor;
+            ctx.beginPath();
+            ctx.arc(0, -5, 58 + Math.sin(time * 6) * 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bayangan
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.beginPath();
+            ctx.ellipse(0, 74, 36, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kaki
+            ctx.strokeStyle = isZombie ? '#f8fafc' : '#090d16';
+            ctx.lineWidth = 11;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-9, 22);
+            ctx.lineTo(-16, 66);
+            ctx.moveTo(9, 22);
+            ctx.lineTo(16, 66);
+            ctx.stroke();
+
+            // Sepatu Bot
+            ctx.strokeStyle = isSports ? '#a3e635' : isZombie ? '#0f172a' : '#7e22ce';
+            ctx.lineWidth = 11;
+            ctx.beginPath();
+            ctx.moveTo(-14, 52);
+            ctx.lineTo(-17, 68);
+            ctx.moveTo(14, 52);
+            ctx.lineTo(17, 68);
+            ctx.stroke();
+
+            // Badan Utama
+            ctx.fillStyle = isZombie ? '#f8fafc' : '#111827';
+            ctx.beginPath();
+            ctx.roundRect(-19, -19 + breathe, 38, 45, 10);
+            ctx.fill();
+
+            if (isZombie) {
+                // Belahan Hitam Asimetris Dangerous Zombie
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.roundRect(0, -19 + breathe, 19, 45, [0, 10, 10, 0]);
+                ctx.fill();
+            } else {
+                // Garis Sirkuit Dada
+                ctx.strokeStyle = isRafi2 ? '#f8fafc' : isSports ? '#eab308' : '#9333ea';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(-8, -14 + breathe);
+                ctx.lineTo(-8, 16 + breathe);
+                ctx.moveTo(8, -14 + breathe);
+                ctx.lineTo(8, 16 + breathe);
+                ctx.stroke();
+            }
+
+            // Pelindung Bahu
+            if (isZombie) {
+                // Bahu kiri putih tajam berduri
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(-20, -14 + breathe, 10, 0, Math.PI * 2);
+                ctx.fill();
+                // Duri bahu kanan
+                ctx.beginPath();
+                ctx.moveTo(16, -20 + breathe);
+                ctx.lineTo(34, -30 + breathe);
+                ctx.lineTo(24, -12 + breathe);
+                ctx.lineTo(36, -12 + breathe);
+                ctx.lineTo(20, -2 + breathe);
+                ctx.closePath();
+                ctx.fill();
+            } else if (isSports) {
+                // Papan seluncur kuning-pink & cincin energi
+                ctx.fillStyle = '#facc15';
+                ctx.strokeStyle = '#ec4899';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-34, -26 + breathe, 22, 10, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#eab308';
+                ctx.lineWidth = 4.5;
+                ctx.beginPath();
+                ctx.arc(26, -6 + breathe, 18, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                // Armor bahu ungu Rafi Lv.10 & Rafi 2.0
+                ctx.fillStyle = '#7e22ce';
+                ctx.beginPath();
+                ctx.arc(-20, -13 + breathe, 9, 0, Math.PI * 2);
+                ctx.arc(20, -13 + breathe, 9, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Sabuk Gamer Driver Neon Kuning-Pink
+            ctx.fillStyle = '#ec4899';
+            ctx.fillRect(-19, 17 + breathe, 38, 8);
+            ctx.fillStyle = '#bef264';
+            ctx.fillRect(-11, 15 + breathe, 22, 11);
+
+            // Lengan
+            ctx.strokeStyle = isZombie ? '#1e293b' : '#090d16';
+            ctx.lineWidth = 9;
+            ctx.beginPath();
+            ctx.moveTo(-18, -10 + breathe);
+            ctx.lineTo(-28, 12 + breathe);
+            ctx.moveTo(18, -10 + breathe);
+            ctx.lineTo(28, 12 + breathe);
+            ctx.stroke();
+
+            // Kepala & Jambul Rambut Runcing Khas Ex-Aid / Genm
+            ctx.fillStyle = isZombie ? '#f8fafc' : isRafi2 ? '#c4b5fd' : '#111827';
+            ctx.beginPath();
+            ctx.arc(0, -37 + breathe, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rambut Runcing
+            ctx.fillStyle = isSports ? '#facc15' : '#090d16';
+            ctx.beginPath();
+            ctx.moveTo(-14, -50 + breathe);
+            ctx.lineTo(-4, -72 + breathe);
+            ctx.lineTo(4, -55 + breathe);
+            ctx.lineTo(16, -68 + breathe);
+            ctx.lineTo(14, -48 + breathe);
+            ctx.closePath();
+            ctx.fill();
+
+            if (isZombie) {
+                // Jambul putih separuh
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.moveTo(2, -52 + breathe);
+                ctx.lineTo(18, -68 + breathe);
+                ctx.lineTo(16, -47 + breathe);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Mata Visor
+            if (isZombie) {
+                // Heterokromia Merah & Biru
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(-7, -37 + breathe, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(7, -37 + breathe, 6, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = isRafi2 ? '#a855f7' : '#ec4899';
+                ctx.shadowColor = '#f472b6';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.ellipse(-7, -37 + breathe, 6, 5, 0, 0, Math.PI * 2);
+                ctx.ellipse(7, -37 + breathe, 6, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            ctx.restore();
+        }
+
+        function drawOverheadStatusBar(centerX, topY, label, hp, maxHp, barWidth, subBarRatio, isPlayer) {
+            const safeRatio = Math.max(0, Math.min(1, hp / maxHp));
+
+            ctx.save();
+            ctx.font = '800 14px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = isPlayer ? '#6ee7b7' : '#fda4af';
+            ctx.fillText(label, centerX, topY - 12);
+
+            // Latar Bar HP
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(centerX - barWidth / 2, topY - 5, barWidth, 12, 6);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Isi Bar HP Merah/Hijau
+            ctx.fillStyle = isPlayer ? '#ef4444' : '#e11d48';
+            ctx.beginPath();
+            ctx.roundRect(centerX - barWidth / 2 + 1.5, topY - 3.5, (barWidth - 3) * safeRatio, 9, 4);
+            ctx.fill();
+
+            // Bar Biru di Bawah Bar HP (Mana Biru Player / Timer Musuh)
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(centerX - barWidth / 2, topY + 10, barWidth, 7, 3.5);
+            ctx.fill();
+
+            ctx.fillStyle = '#0ea5e9';
+            ctx.beginPath();
+            ctx.roundRect(centerX - barWidth / 2 + 1, topY + 11, (barWidth - 2) * Math.max(0, Math.min(1, subBarRatio)), 5, 2.5);
+            ctx.fill();
+
+            // Angka HP
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(`${Math.ceil(hp)} / ${maxHp}`, centerX, topY + 30);
+            ctx.restore();
+        }
+
+        /**
+         * ============================================================================
+         * GAME LOOP UTAMA & ANIMASI
+         * ============================================================================
+         */
+        let lastFrameTime = performance.now();
+
+        function updateGame(dt, nowSec) {
+            // Update animasi Player
+            if (state.player.animTimer > 0) {
+                state.player.animTimer -= dt;
+                if (state.player.animState === 'attack') {
+                    state.player.xOffset = Math.sin((1 - state.player.animTimer / 0.35) * Math.PI) * 140;
+                } else if (state.player.animState === 'ultimate') {
+                    const p = 1 - state.player.animTimer / 0.65;
+                    state.player.xOffset = Math.sin(p * Math.PI) * 230;
+                    state.player.yOffset = -Math.sin(p * Math.PI) * 85;
+                } else if (state.player.animState === 'hurt') {
+                    state.player.xOffset = -Math.sin((1 - state.player.animTimer / 0.35) * Math.PI) * 24;
+                }
+                if (state.player.animTimer <= 0) {
+                    state.player.animState = 'idle';
+                    state.player.xOffset = 0;
+                    state.player.yOffset = 0;
+                }
+            }
+
+            // Update animasi Enemy
+            if (state.enemy.animTimer > 0) {
+                state.enemy.animTimer -= dt;
+                if (state.enemy.animState === 'attack') {
+                    state.enemy.xOffset = -Math.sin((1 - state.enemy.animTimer / 0.38) * Math.PI) * 135;
+                } else if (state.enemy.animState === 'hurt') {
+                    state.enemy.xOffset = Math.sin((1 - state.enemy.animTimer / 0.32) * Math.PI) * 22;
+                }
+                if (state.enemy.animTimer <= 0) {
+                    state.enemy.animState = 'idle';
+                    state.enemy.xOffset = 0;
+                }
+            }
+
+            if (state.enemy.laughTimer > 0) {
+                state.enemy.laughTimer -= dt;
+            }
+
+            // Logika Timer Serangan & Regenerasi Zombie saat bertarung aktif
+            if (state.isPlaying && !state.isCutscene) {
+                state.turnTimer -= dt;
+                if (state.turnTimer <= 0) {
+                    performEnemyAttack(false);
+                }
+                const ratio = Math.max(0, state.turnTimer / state.turnDuration);
+                timerSeconds.textContent = `${Math.max(0, state.turnTimer).toFixed(1)}s`;
+                attackTimerBar.style.width = `${ratio * 100}%`;
+
+                // Regenerasi HP Khusus Rafi-Dangerous Zombie (Level 25)
+                if (state.enemy.rank === 'true_boss' && state.enemy.hp > 0 && state.enemy.hp < state.enemy.maxHp) {
+                    state.enemy.regenTimer += dt;
+                    if (state.enemy.regenTimer >= 3.2) {
+                        state.enemy.regenTimer = 0;
+                        const healAmt = 8;
+                        state.enemy.hp = Math.min(state.enemy.maxHp, state.enemy.hp + healAmt);
+                        spawnParticles(0.75, 0.54, '#4ade80', 10);
+                        spawnFloatingText(`+${healAmt} REGENERASI ZOMBIE`, 0.74, 0.34, '#86efac', 15);
+                    }
+                }
+            }
+
+            // Update Partikel, Tebasan, dan Teks Melayang
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.normX += p.vx * dt;
+                p.normY += p.vy * dt;
+                p.vy += 0.45 * dt;
+                p.alpha -= 1.6 * dt;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = slashEffects.length - 1; i >= 0; i--) {
+                slashEffects[i].alpha -= 2.8 * dt;
+                if (slashEffects[i].alpha <= 0) slashEffects.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.normY += ft.vy * dt;
+                ft.alpha -= 0.95 * dt;
+                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        function renderArena(nowSec) {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Latar Langit Cyber Arena
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+            skyGrad.addColorStop(0, '#060a14');
+            skyGrad.addColorStop(0.65, '#0f172a');
+            skyGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Garis Grid Perspektif Lantai Arena
+            const groundY = h * 0.74;
+            ctx.fillStyle = '#090f1d';
+            ctx.fillRect(0, groundY, w, h - groundY);
+
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(w, groundY);
+            ctx.stroke();
+
+            const charScale = Math.max(0.75, Math.min(1.18, w / 860));
+            const playerX = w * 0.24 + state.player.xOffset;
+            const playerY = groundY - 68 * charScale + state.player.yOffset;
+
+            const laughShake = state.enemy.laughTimer > 0 ? Math.sin(nowSec * 45) * 4 : 0;
+            const enemyX = w * 0.75 + state.enemy.xOffset + laughShake;
+            const enemyY = groundY - 68 * charScale;
+
+            // Gambar Bar Status di Atas Kepala Karakter
+            const barW = Math.min(185, w * 0.25);
+            drawOverheadStatusBar(
+                w * 0.24,
+                Math.max(42, playerY - 95 * charScale),
+                state.playerName,
+                state.player.hp,
+                state.player.maxHp,
+                barW,
+                state.player.mana / state.player.maxMana,
+                true
+            );
+
+            drawOverheadStatusBar(
+                w * 0.75,
+                Math.max(42, enemyY - 95 * charScale),
+                state.enemy.name,
+                state.enemy.hp,
+                state.enemy.maxHp,
+                barW + 25,
+                state.turnTimer / state.turnDuration,
+                false
+            );
+
+            // Gambar Karakter Player (Kamen Rider Ichigo)
+            drawRiderIchigo(playerX, playerY, charScale, nowSec);
+
+            // Gambar Karakter Musuh (Kroco / Boss Rafi)
+            if (state.enemy.bossForm) {
+                drawRafiBoss(enemyX, enemyY, charScale * 1.08, nowSec, state.enemy.bossForm);
+            } else {
+                drawKrocoEnemy(enemyX, enemyY, charScale, nowSec, state.enemy.rank);
+            }
+
+            // Gelembung Tawa Zombie jika salah ketik di Level 25
+            if (state.enemy.laughTimer > 0) {
+                ctx.save();
+                ctx.font = '800 15px "Chakra Petch", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fde047';
+                ctx.fillText('WAHAHAHA!! 🤣', enemyX, enemyY - 96 * charScale);
+                ctx.restore();
+            }
+
+            // Efek Tebasan Energi
+            slashEffects.forEach((s) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, s.alpha);
+                ctx.translate(s.normX * w, s.normY * h);
+                ctx.rotate(s.angle);
+                ctx.strokeStyle = s.color;
+                ctx.shadowColor = s.color;
+                ctx.shadowBlur = 16;
+                ctx.lineWidth = s.isGiant ? 9 : 5;
+                ctx.beginPath();
+                const span = s.isGiant ? 95 : 55;
+                ctx.moveTo(-span, -span * 0.6);
+                ctx.lineTo(span, span * 0.6);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // Partikel Percikan
+            particles.forEach((p) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.normX * w, p.normY * h, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Teks Melayang (Damage / Drop / Kombo)
+            floatingTexts.forEach((ft) => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.font = `800 ${ft.size}px "Chakra Petch", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                ctx.shadowBlur = 6;
+                ctx.fillText(ft.text, ft.normX * w, ft.normY * h);
+                ctx.restore();
+            });
+        }
+
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+            lastFrameTime = timestamp;
+            const nowSec = timestamp / 1000;
+
+            updateGame(dt, nowSec);
+            renderArena(nowSec);
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * ============================================================================
+         * EVENT LISTENER KONTROL KEYBOARD & TOMBOL UI
+         * ============================================================================
+         */
+        window.addEventListener('keydown', (e) => {
+            if (!storyModal.classList.contains('hidden')) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    storyNextBtn.click();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    storySkipBtn.click();
+                }
+                return;
+            }
+            if (!startModal.classList.contains('hidden')) {
+                if (e.key === 'Enter') startGameBtn.click();
+                return;
+            }
+            if (!levelMapModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeLevelMapBtn.click();
+                return;
+            }
+            if (!gameOverModal.classList.contains('hidden')) {
+                if (e.key === 'Enter') restartGameBtn.click();
+                return;
+            }
+
+            if (!state.isPlaying || state.isCutscene) return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (state.player.mana >= state.player.maxMana) {
+                    triggerUltimateSkill();
+                }
+                return;
+            }
+
+            if (e.key === '1' && state.currentWord[state.typedIndex] !== '1') {
+                e.preventDefault();
+                useRecoveryPotion();
+                return;
+            }
+
+            if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                handleCharacterTyped(e.key);
+            }
+        });
+
+        startGameBtn.addEventListener('click', () => {
+            audio.init();
+            const rawName = playerNameInput.value.trim();
+            state.playerName = rawName.length > 0 ? rawName : 'Rider Ichigo';
+            state.score = 0;
+            state.combo = 0;
+            state.enemiesDefeated = 0;
+            state.totalKeystrokes = 0;
+            state.correctKeystrokes = 0;
+            state.startTime = Date.now();
+            state.player.hp = state.player.maxHp;
+            state.player.mana = 0;
+            state.player.potions = 1;
+            state.isPlaying = true;
+
+            startModal.classList.add('hidden');
+            startLevel(1);
+        });
+
+        openLevelMapBtn.addEventListener('click', () => {
+            if (state.isCutscene) return;
+            renderLevelGrid();
+            levelMapModal.classList.remove('hidden');
+        });
+
+        closeLevelMapBtn.addEventListener('click', () => {
+            levelMapModal.classList.add('hidden');
+        });
+
+        restartGameBtn.addEventListener('click', () => {
+            gameOverModal.classList.add('hidden');
+            state.player.hp = state.player.maxHp;
+            state.player.mana = 0;
+            if (state.player.potions <= 0) state.player.potions = 1;
+            state.isPlaying = true;
+            const restartLv = state.completedLevels.has(state.maxGameLevel) ? 1 : state.level;
+            if (restartLv === 1) {
+                state.completedLevels.clear();
+                state.score = 0;
+                state.enemiesDefeated = 0;
+            }
+            startLevel(restartLv);
+        });
+
+        gameOverMapBtn.addEventListener('click', () => {
+            gameOverModal.classList.add('hidden');
+            state.player.hp = state.player.maxHp;
+            state.player.mana = 0;
+            state.isPlaying = true;
+            renderLevelGrid();
+            levelMapModal.classList.remove('hidden');
+        });
+
+        ultimateBtn.addEventListener('click', triggerUltimateSkill);
+        healItemBtn.addEventListener('click', useRecoveryPotion);
+
+        storyNextBtn.addEventListener('click', () => {
+            if (!activeStorySession) return;
+            if (activeStorySession.pageIndex + 1 < activeStorySession.chapter.pages.length) {
+                activeStorySession.pageIndex++;
+                renderStoryPage();
+            } else {
+                closeActiveStory();
+            }
+        });
+
+        storySkipBtn.addEventListener('click', () => {
+            closeActiveStory();
+        });
+
+        muteBtn.addEventListener('click', () => {
+            audio.init();
+            audio.muted = !audio.muted;
+            iconSoundOn.classList.toggle('hidden', audio.muted);
+            iconSoundOff.classList.toggle('hidden', !audio.muted);
+        });
+
+        mobileKeyboardBtn.addEventListener('click', () => {
+            hiddenMobileInput.focus();
+        });
+        singleWordBox.addEventListener('click', () => {
+            hiddenMobileInput.focus();
+        });
+        hiddenMobileInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            if (val && val.length > 0) {
+                const ch = val[val.length - 1];
+                handleCharacterTyped(ch);
+            }
+            e.target.value = '';
+        });
+
+        // Inisialisasi Awal
+        window.onload = function () {
+            resizeCanvas();
+            renderSingleWord();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
